@@ -1,6 +1,6 @@
 {
   "name": "prefer-format",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Parser and tree resolver for the .prefer format",
   "type": "module",
   "license": "MIT",
