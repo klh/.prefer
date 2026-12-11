@@ -1,6 +1,6 @@
 {
   "name": "prefer-format",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Parser and tree resolver for the .prefer format",
   "type": "module",
   "license": "MIT",
@@ -11,22 +11,39 @@
   },
   "homepage": "https://klh.github.io/.prefer/",
   "bugs": "https://github.com/klh/.prefer/issues",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "types": "./dist/index.d.ts",
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "bun test",
     "check": "npm run build && npm test",
     "prepublishOnly": "npm run check"
   },
-  "dependencies": { "zod": "^4.6.7" },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "typescript": "^5.9.3"
   },
-  "keywords": ["prefer", "dotfile", "configuration", "agent", "routing"]
+  "keywords": [
+    "prefer",
+    "dotfile",
+    "configuration",
+    "agent",
+    "routing"
+  ]
 }
