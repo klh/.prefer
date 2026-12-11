@@ -2,7 +2,7 @@
 
 **Let a repository say which AI models fit its work.** When a gateway offers many models, a tool should not have to guess which one to try for every project. Put a `.prefer` file in the repo or a parent directory, pass the available model catalogue to `prefer-format`, and get an ordered fallback list: try the first model, then the second if it fails, then the third.
 
-The file can also carry a short `tag` and a `color` so tools can identify the project consistently in lists and dashboards. A hub is a model provider. Parent and child `.prefer` files can snap together, so one directory can set provider limits for every repository beneath it. The file contains preferences and selection limits, not credentials or an authorization system.
+The file can also carry a short `tag` and a `color` so tools can identify the project consistently in lists and dashboards. A hub is a model provider. Parent and child `.prefer` files can snap together, so one directory can set a provider default for every repository beneath it. The file contains preferences and selection limits, not credentials or an authorization system.
 
 ## A `.prefer` file
 
@@ -40,7 +40,7 @@ routing=decision
 color="#AABBCC"
 ```
 
-`resolvePrefer("/work/repo/src", available)` reads both files. If `mscopilot/sonnet` is available, the result contains that model with `meta: { tag: "corporate", color: "#AABBCC", routing: "decision" }`. The parent's `hub=mscopilot` remains a hard limit throughout the subtree. A child `hub=other` cannot unlock another provider; conflicting limits yield an empty model list. Parent `must=` and `model=` limits also stay in force. `tag`, `color`, `routing`, and `prefer` use the nearest definition.
+`resolvePrefer("/work/repo/src", available)` reads both files. If `mscopilot/sonnet` is available, the result contains that model with `meta: { tag: "corporate", color: "#AABBCC", routing: "decision" }`. The parent's `hub=mscopilot` applies wherever a child has not specified its own hub. If a child sets `hub=other`, that choice replaces the parent's hub. The same nearest-definition rule applies to `must`, `model`, `prefer`, `tag`, `color`, and `routing`. This is inheritance with overrides, not an access-control boundary; applications that need an unbreakable corporate policy must enforce it separately.
 
 ## Install and use
 
@@ -75,7 +75,7 @@ console.log(result.meta); // { tag, color, routing }
 
 - `parsePrefer(text, source?)` parses text without filesystem access and returns directives plus line-numbered issues. All public shapes have exported Zod v4 schemas; TypeScript types are inferred from them.
 - `rankModels(document, available)` filters and sorts a catalogue from a parsed document.
-- `resolvePrefer(startDirectory, available)` walks upward across repository boundaries, keeps every ancestor's hard limits, and returns the ordered model whitelist.
+- `resolvePrefer(startDirectory, available)` walks upward across repository boundaries, combines keys from parent and child files, and returns the ordered model whitelist.
 
 Available entries may be `"hub/model"` strings or `{ hub, model }` objects. For model IDs containing `/`, use object form to avoid ambiguity. Duplicate catalogue entries collapse to one candidate. The parser does not call providers, retry requests, or judge which failures are retryable.
 

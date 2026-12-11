@@ -30,7 +30,7 @@
     </section>
     <section id="format" class="section format">
       <div class="section-label">02 / Format</div>
-      <div><h2>Files that snap together.</h2><p>A hub is a model provider. Put a parent <code>.prefer</code> above several repositories or at a monorepo root. Each directory can add its own choices. Parent provider and model limits stay in force for every child.</p>
+      <div><h2>Files that snap together.</h2><p>A hub is a model provider. Put a parent <code>.prefer</code> above several repositories or at a monorepo root. Each directory inherits the parent's choices and can replace any key it specifies.</p>
       <pre aria-label="Parent .prefer file"><code><span class="comment"># /work/.prefer — shared across repos</span>
 hub=mscopilot
 tag="corporate"
@@ -39,7 +39,7 @@ color="#123456"</code></pre>
 model=sonnet
 routing=decision
 color="#AABBCC"</code></pre>
-      <p class="aside">Inside <code>/work/repo</code>, only <code>mscopilot/sonnet</code> can appear if available. The parent tag and child colour combine. A child cannot unlock a hub excluded by its parent; conflicting limits return no models. <code>must</code> is an inherited allow list, while <code>prefer</code> changes order among eligible models. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
+      <p class="aside">Inside <code>/work/repo</code>, only <code>mscopilot/sonnet</code> can appear if available. The parent tag and child colour combine. If the child adds <code>hub=cloud</code>, it replaces the parent hub. Every key uses its nearest definition; a child <code>must</code> replaces the parent's allow list. Enforce unbreakable corporate limits in the consuming system. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
     </section>
     <section id="use" class="section use">
       <div class="section-label">03 / Use it</div>

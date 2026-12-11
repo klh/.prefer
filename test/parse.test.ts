@@ -20,7 +20,7 @@ test("later lines win; comma order is left first; unmentioned models remain soft
   expect(selected.models.map((model) => model.model)).toEqual(["three", "four", "one", "two", "other"]);
 });
 
-test("reads the actual file and combines inherited metadata with nested limits", () => {
+test("reads the actual file and combines inherited metadata with child choices", () => {
   const root = mkdtempSync(join(tmpdir(), "prefer-format-")); scratch.push(root);
   const inner = join(root, "project", "worktree"); mkdirSync(inner, { recursive: true });
   writeFileSync(join(root, ".prefer"), 'must=hub/outer,hub/inner\ntag="outer"\ncolor="#123456"\n');
@@ -32,7 +32,7 @@ test("reads the actual file and combines inherited metadata with nested limits",
   expect([resolved.meta.tag, resolved.meta.color]).toEqual(["outer", "#123456"]);
 });
 
-test("a parent hub lock applies to every child in a directory tree", () => {
+test("a parent hub is inherited until a child replaces it", () => {
   const root = mkdtempSync(join(tmpdir(), "prefer-corporate-")); scratch.push(root);
   const project = join(root, "project");
   const child = join(project, "src"); mkdirSync(child, { recursive: true });
@@ -44,16 +44,20 @@ test("a parent hub lock applies to every child in a directory tree", () => {
     models: [{ priority: 0, hub: "mscopilot", model: "sonnet" }],
   });
   writeFileSync(join(project, ".prefer"), 'hub=cloud\nmodel=sonnet\n');
-  expect(resolvePrefer(child, available).models).toEqual([]);
+  expect(resolvePrefer(child, available)).toEqual({
+    meta: { tag: "corporate", color: "#123456", routing: "none" },
+    models: [{ priority: 0, hub: "cloud", model: "sonnet" }],
+  });
 });
 
-test("a child must list cannot widen a parent must list", () => {
+test("a child must list replaces a parent must list", () => {
   const root = mkdtempSync(join(tmpdir(), "prefer-allow-")); scratch.push(root);
   const child = join(root, "child"); mkdirSync(child);
   writeFileSync(join(root, ".prefer"), "must=corp/one,corp/two\n");
   writeFileSync(join(child, ".prefer"), "must=corp/two,public/three\n");
   expect(resolvePrefer(child, ["corp/one", "corp/two", "public/three"]).models).toEqual([
     { priority: 0, hub: "corp", model: "two" },
+    { priority: 1, hub: "public", model: "three" },
   ]);
 });
 
