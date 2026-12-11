@@ -54,12 +54,12 @@ const available = [
   "cloud/other-model",
 ];
 
-const { models, routing, tag, color, issues } =
+const { models, meta } =
   loadPrefer("./.prefer", available);
 
-// models[0] is the first choice, models[1] the fallback.
-// routing is a hint; your application decides how to use it.</code></pre>
-      <p class="aside"><code>routing</code> can be <code>none</code>, <code>auto</code>, or <code>decision</code>. It changes no filtering in this package. An empty result means no allowed model is available. Authentication and final policy checks remain with your application. <a href="https://www.npmjs.com/package/prefer-format">Package on npm ↗</a></p></div>
+// models[0].priority === 0; models[1] is the fallback.
+// meta is { tag, color, routing }.</code></pre>
+      <p class="aside">The output is a whitelist: only eligible models appear, with zero-based priority. <code>routing</code> can be <code>none</code>, <code>auto</code>, or <code>decision</code>; your application decides how to use it. Invalid files throw with line diagnostics. Authentication and retry policy remain with your application. <a href="https://www.npmjs.com/package/prefer-format">Package on npm ↗</a></p></div>
     </section>
     <section class="closing"><p>Small file. Clear choice.</p><a href="https://github.com/klh/.prefer">Explore the source ↗</a></section>
   </main>

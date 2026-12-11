@@ -28,9 +28,9 @@ A target is either a bare model ID, matching that model on any hub, or an exact 
 4. Sort remaining candidates by `prefer` position, then `must` position, then original catalogue order. Later directive lines have higher priority; within a comma list, the left target comes first. Unmentioned candidates follow mentioned ones.
 5. Remove duplicate hub/model pairs, keeping the first occurrence.
 
-The result is the retry sequence. If it is empty, no allowed model is available. The parser never silently widens a `must` constraint.
+The result is a whitelist and retry sequence. Each model has a zero-based `priority` matching its index. If the array is empty, no allowed model is available. The parser never silently widens a `must` constraint.
 
-The `routing` enum is carried to the result. `none` means use the ordered list directly. `auto` and `decision` let a consumer apply its own request and complexity policy among eligible models. This package never makes that policy decision.
+The result shape is `{ meta: { tag, color, routing }, models: [{ priority, hub, model }] }`. `tag` and `color` are `null` when unspecified; `routing` defaults to `none`. `none` means use the ordered list directly. `auto` and `decision` let a consumer apply its own request and complexity policy among eligible models. This package never makes that policy decision.
 
 ## Directory inheritance
 
@@ -38,7 +38,7 @@ The `routing` enum is carried to the result. `none` means use the ordered list d
 
 ## Errors and extension keys
 
-Malformed or unsupported lines produce issues; valid lines in the same file still parse for diagnostics. **Any issue makes the ranked candidate list empty.** This prevents a broken allow list from widening access. Other configuration formats are outside the public v1 format.
+Malformed or unsupported lines produce issues; valid lines in the same file still parse for diagnostics. **Any issue makes selection throw with file and line information.** This prevents a broken allow list from widening access. Other configuration formats are outside the public v1 format.
 
 ## Security
 

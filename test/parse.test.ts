@@ -10,9 +10,8 @@ afterEach(() => { for (const path of scratch.splice(0)) rmSync(path, { recursive
 test("filters by must and orders by prefer, then must, without inventing models", () => {
   const file = parsePrefer('must=desktop/fast,cloud/slow\nprefer=cloud/slow\nrouting=decision\ntag="research"\ncolor="#2F6F8F"\n');
   const selected = rankModels(file, ["desktop/fast", { hub: "cloud", model: "slow" }, "cloud/unlisted"]);
-  expect(selected.models).toEqual([{ hub: "cloud", model: "slow" }, { hub: "desktop", model: "fast" }]);
-  expect([selected.tag, selected.color]).toEqual(["research", "#2F6F8F"]);
-  expect(selected.routing).toBe("decision");
+  expect(selected.models).toEqual([{ priority: 0, hub: "cloud", model: "slow" }, { priority: 1, hub: "desktop", model: "fast" }]);
+  expect(selected.meta).toEqual({ tag: "research", color: "#2F6F8F", routing: "decision" });
 });
 
 test("later lines win; comma order is left first; unmentioned models remain soft fallbacks", () => {
@@ -27,16 +26,16 @@ test("reads the actual file and resolves nearest definitions independently", () 
   writeFileSync(join(root, ".prefer"), 'must=hub/outer\ntag="outer"\ncolor="#123456"\n');
   writeFileSync(join(root, "project", ".prefer"), 'must=hub/inner\nprefer=hub/inner\n');
   const available = ["hub/outer", "hub/inner", "hub/other"];
-  expect(loadPrefer(join(root, "project", ".prefer"), available).models).toEqual([{ hub: "hub", model: "inner" }]);
+  expect(loadPrefer(join(root, "project", ".prefer"), available).models).toEqual([{ priority: 0, hub: "hub", model: "inner" }]);
   const resolved = resolvePrefer(inner, available);
-  expect(resolved.models).toEqual([{ hub: "hub", model: "inner" }]);
-  expect([resolved.tag, resolved.color, resolved.sources.length]).toEqual(["outer", "#123456", 2]);
+  expect(resolved.models).toEqual([{ priority: 0, hub: "hub", model: "inner" }]);
+  expect([resolved.meta.tag, resolved.meta.color]).toEqual(["outer", "#123456"]);
 });
 
 test("hub and model narrow the list; duplicate available rows collapse", () => {
   const selected = rankModels(parsePrefer('hub=a\nmodel=x\n'), ["a/x", "b/x", "a/x", "a/y"]);
-  expect(selected.models).toEqual([{ hub: "a", model: "x" }]);
-  expect(selected.routing).toBe("none");
+  expect(selected.models).toEqual([{ priority: 0, hub: "a", model: "x" }]);
+  expect(selected.meta.routing).toBe("none");
 });
 
 test("routing enum inherits from a parent and leaves candidate order unchanged", () => {
@@ -45,17 +44,17 @@ test("routing enum inherits from a parent and leaves candidate order unchanged",
   writeFileSync(join(root, ".prefer"), "routing=auto\n");
   writeFileSync(join(inner, ".prefer"), "prefer=second\n");
   const selected = resolvePrefer(inner, ["h/first", "h/second"]);
-  expect(selected.routing).toBe("auto");
+  expect(selected.meta.routing).toBe("auto");
   expect(selected.models.map((model) => model.model)).toEqual(["second", "first"]);
-  expect(rankModels(parsePrefer("routing=invalid\n"), ["h/first"]).models).toEqual([]);
+  expect(() => rankModels(parsePrefer("routing=invalid\n"), ["h/first"])).toThrow("routing must be");
 });
 
 test("unsupported keys and JSON documents fail closed", () => {
   const file = parsePrefer('unrecognised=value\nmust=cloud/ok\n');
   expect(file.issues.map((issue) => issue.line)).toEqual([1]);
-  expect(rankModels(file, ["cloud/ok", "cloud/no"]).models).toEqual([]);
-  expect(rankModels(parsePrefer('{"other":true}'), ["cloud/ok"]).models).toEqual([]);
-  expect(rankModels(parsePrefer('must=\n'), ["cloud/ok"]).models).toEqual([]);
+  expect(() => rankModels(file, ["cloud/ok", "cloud/no"])).toThrow("unsupported key");
+  expect(() => rankModels(parsePrefer('{"other":true}'), ["cloud/ok"])).toThrow("JSON documents");
+  expect(() => rankModels(parsePrefer('must=\n'), ["cloud/ok"])).toThrow("must= needs a value");
 });
 
 test("rejects malformed catalogue entries and retains valid file diagnostics", () => {

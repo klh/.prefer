@@ -13,10 +13,10 @@ export const PreferDocumentSchema = z.strictObject({
   routing: RoutingModeSchema.nullable(),
   tag: z.string().nullable(), color: z.string().nullable(), issues: z.array(IssueSchema),
 });
+export const RankedModelSchema = z.strictObject({ priority: z.number().int().nonnegative(), hub: z.string().min(1), model: z.string().min(1) });
 export const ModelSelectionSchema = z.strictObject({
-  models: z.array(ModelSchema), routing: RoutingModeSchema,
-  tag: z.string().nullable(), color: z.string().nullable(),
-  issues: z.array(IssueSchema), sources: z.array(z.string()),
+  meta: z.strictObject({ tag: z.string().nullable(), color: z.string().nullable(), routing: RoutingModeSchema }),
+  models: z.array(RankedModelSchema),
 });
 export type Model = z.infer<typeof ModelSchema>;
 export type AvailableModel = z.infer<typeof AvailableModelSchema>;
@@ -24,6 +24,7 @@ export type Issue = z.infer<typeof IssueSchema>;
 export type Target = z.infer<typeof TargetSchema>;
 export type RoutingMode = z.infer<typeof RoutingModeSchema>;
 export type PreferDocument = z.infer<typeof PreferDocumentSchema>;
+export type RankedModel = z.infer<typeof RankedModelSchema>;
 export type ModelSelection = z.infer<typeof ModelSelectionSchema>;
 
 /** A target is a model ID or an explicit hub/model pair. */
@@ -102,7 +103,7 @@ const priority = (targets: readonly Target[], candidate: Model): number => {
 /** Filter and sort a catalogue into the retry sequence. */
 export function rankModels(document: PreferDocument, available: readonly AvailableModel[]): ModelSelection {
   PreferDocumentSchema.parse(document);
-  if (document.issues.length > 0) return ModelSelectionSchema.parse({ models: [], routing: document.routing ?? "none", tag: document.tag, color: document.color, issues: document.issues, sources: [document.source] });
+  if (document.issues.length > 0) throw new Error(document.issues.map((issue) => `${issue.source}:${issue.line}: ${issue.message}`).join("\n"));
   const must = [...document.must].sort((a, b) => b.line - a.line || a.position - b.position);
   const prefer = [...document.prefer].sort((a, b) => b.line - a.line || a.position - b.position);
   const models = normalize(available).filter((candidate) =>
@@ -111,8 +112,7 @@ export function rankModels(document: PreferDocument, available: readonly Availab
     (must.length === 0 || must.some((target) => matches(target.value, candidate))),
   );
   const seen = new Set<string>();
-  return ModelSelectionSchema.parse({
-    models: models.map((model, inputOrder) => ({ model, inputOrder }))
+  const ordered = models.map((model, inputOrder) => ({ model, inputOrder }))
       .sort((a, b) => priority(prefer, a.model) - priority(prefer, b.model) || priority(must, a.model) - priority(must, b.model) || a.inputOrder - b.inputOrder)
       .map(({ model }) => model)
       .filter((model) => {
@@ -120,8 +120,10 @@ export function rankModels(document: PreferDocument, available: readonly Availab
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      }),
-    routing: document.routing ?? "none", tag: document.tag, color: document.color, issues: document.issues, sources: [document.source],
+      });
+  return ModelSelectionSchema.parse({
+    meta: { routing: document.routing ?? "none", tag: document.tag, color: document.color },
+    models: ordered.map((model, priority) => ({ priority, ...model })),
   });
 }
 
@@ -155,5 +157,5 @@ export function resolvePrefer(startDir: string, available: readonly AvailableMod
     tag: nearest((document) => document.tag), color: nearest((document) => document.color),
     issues: documents.flatMap((document) => document.issues),
   };
-  return { ...rankModels(effective, available), sources: documents.map((document) => document.source) };
+  return rankModels(effective, available);
 }

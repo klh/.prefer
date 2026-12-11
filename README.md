@@ -38,20 +38,22 @@ const available = [
 const result = loadPrefer("./.prefer", available);
 for (const candidate of result.models) {
   // Call candidate. On a retryable failure, continue to the next one.
-  console.log(candidate.hub, candidate.model);
+  console.log(candidate.priority, candidate.hub, candidate.model);
 }
-console.log(result.routing, result.tag, result.color, result.issues);
+console.log(result.meta); // { tag, color, routing }
 ```
 
-`result.models` is `[ { hub: "cloud", model: "claude-sonnet-5" }, { hub: "desktop", model: "glm-5.3-flash" } ]` for the example. Unavailable targets simply do not appear. Invalid directives produce `issues` and an empty model list. If the result is empty, the caller should report that no allowed model is available instead of silently choosing another.
+`result.models` is `[ { priority: 0, hub: "cloud", model: "claude-sonnet-5" }, { priority: 1, hub: "desktop", model: "glm-5.3-flash" } ]` for the example. It is a whitelist of eligible models in retry order. Unavailable or disallowed models do not appear. If the result is empty, the caller should report that no allowed model is available instead of silently choosing another.
 
-`routing=none|auto|decision` is an output hint, defaulting to `none`. The package does not classify an ask or implement a decision router. The consuming application can use the hint when it chooses among `result.models`.
+`parsePrefer` returns line-numbered issues for inspection. `loadPrefer`, `rankModels`, and `resolvePrefer` throw if the file has any issues, so an invalid allow list cannot widen selection.
+
+`routing=none|auto|decision` is carried in `result.meta`, defaulting to `none`. The package does not classify an ask or implement a decision router. The consuming application can use the hint when it chooses among `result.models`.
 
 ### Other APIs
 
 - `parsePrefer(text, source?)` parses text without filesystem access and returns directives plus line-numbered issues. All public shapes have exported Zod v4 schemas; TypeScript types are inferred from them.
 - `rankModels(document, available)` filters and sorts a catalogue from a parsed document.
-- `resolvePrefer(startDirectory, available)` walks upward across repository boundaries. A nearer file wins per key; it returns the ordered models and the source files used.
+- `resolvePrefer(startDirectory, available)` walks upward across repository boundaries. A nearer file wins per key and returns the ordered model whitelist.
 
 Available entries may be `"hub/model"` strings or `{ hub, model }` objects. For model IDs containing `/`, use object form to avoid ambiguity. Duplicate catalogue entries collapse to one candidate. The parser does not call providers, retry requests, or judge which failures are retryable.
 
