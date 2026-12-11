@@ -18,7 +18,7 @@ The file is UTF-8. Each nonempty line is `key=value`; surrounding spaces are all
 | `tag="name"` | Project tag, 1–32 letters, digits or hyphens. | First valid line wins. |
 | `color="#RRGGBB"` | Project colour for visual identification. | First valid line wins. |
 
-A target is either a bare model ID, matching that model on any hub, or an exact `hub/model` pair. A catalogue string is split at its first `/`; use `{ hub, model }` objects for model IDs that themselves contain `/`.
+A target is either a bare model pattern, matching that model on any hub, or a `hub/model` pattern. The keys `hub`, `model`, `must`, and `prefer` support `*` as a wildcard for zero or more characters. A pattern must match the **whole** hub or model name; `openai/gpt-6*-sol` matches `openai/gpt-6-sol` and `openai/gpt-6.2-sol`, but not `other/gpt-6.2-sol` or `openai/gpt-6.2-sol-extra`. In a `hub/model` target, the hub and model patterns are matched separately, so a hub wildcard does not consume the separator. Other glob syntax and escapes are not defined. A catalogue string is split at its first `/`; use `{ hub, model }` objects for model IDs that themselves contain `/`.
 
 ### Selection algorithm
 

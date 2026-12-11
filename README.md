@@ -20,6 +20,17 @@ color="#2F6F8F"
 
 The `must` list is a hard allow list. `prefer` ranks eligible models without excluding other allowed fallbacks. If there is no `must`, every available model remains eligible. Optional `hub=` and `model=` lines narrow the list further. A target can be `hub/model` or a bare model ID that matches on any hub.
 
+### Wildcards
+
+Use `*` in `hub`, `model`, `must`, or `prefer` to match zero or more characters:
+
+```ini
+must=openai/gpt-6*-sol
+prefer=openai/gpt-6.2*-sol
+```
+
+This allows `openai/gpt-6-sol` and `openai/gpt-6.2-sol`, then ranks the latter first. `hub=azure-*` and `model=gpt-6*-sol` work the same way. Patterns match the whole hub or model name; a wildcard in the hub part does not cross the `/` separator. When a pattern matches several models at the same rank, their catalogue order is retained.
+
 ## Parent and child files compose
 
 Place a `.prefer` above several repositories or at a monorepo root. A parent can set only the shared identity and provider:
@@ -41,6 +52,42 @@ color="#AABBCC"
 ```
 
 `resolvePrefer("/work/repo/src", available)` reads both files. If `mscopilot/sonnet` is available, the result contains that model with `meta: { tag: "corporate", color: "#AABBCC", routing: "decision" }`. The parent's `hub=mscopilot` applies wherever a child has not specified its own hub. If a child sets `hub=other`, that choice replaces the parent's hub. The same nearest-definition rule applies to `must`, `model`, `prefer`, `tag`, `color`, and `routing`. This is inheritance with overrides, not an access-control boundary; applications that need an unbreakable corporate policy must enforce it separately.
+
+### CorporateGovernance: only one provider is approved
+
+Suppose CorporateGovernance approves only `mscopilot` for company code. A shared parent file gives every repository that default:
+
+```ini
+# /company/.prefer
+hub=mscopilot
+tag="corporate"
+color="#0058A3"
+```
+
+One repository can narrow the model family and choose its own routing hint:
+
+```ini
+# /company/catalog/.prefer
+model=gpt-6*-sol
+prefer=mscopilot/gpt-6.2-sol
+routing=decision
+```
+
+The system enforcing CorporateGovernance supplies only approved live models to the parser:
+
+```js
+import { resolvePrefer } from "prefer-format";
+
+const liveModels = [
+  { hub: "mscopilot", model: "gpt-6.2-sol" },
+  { hub: "mscopilot", model: "gpt-6-sol" },
+  { hub: "openai", model: "gpt-6.2-sol" },
+];
+const approvedLiveModels = liveModels.filter(({ hub }) => hub === "mscopilot");
+const selection = resolvePrefer("/company/catalog", approvedLiveModels);
+```
+
+With `mscopilot/gpt-6.2-sol` and `mscopilot/gpt-6-sol` available, the result lists those two in that order. If a child overrides `hub=openai`, the result is empty because the governed catalogue contains no OpenAI models. The `.prefer` parent expresses the shared default; the caller's catalogue is what enforces the company rule.
 
 ## Install and use
 
@@ -88,3 +135,5 @@ This package contains the portable model routing format and project metadata. Ot
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The IKEA logo shown on the site remains a trademark of Inter IKEA Systems B.V. and is not licensed under MIT.

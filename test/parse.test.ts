@@ -67,6 +67,40 @@ test("hub and model narrow the list; duplicate available rows collapse", () => {
   expect(selected.meta.routing).toBe("none");
 });
 
+test("wildcards in must and prefer match full hub and model names", () => {
+  const file = parsePrefer("must=openai/gpt-6*-sol\nprefer=openai/gpt-6.2*-sol\n");
+  const selected = rankModels(file, [
+    "openai/gpt-6-sol", "openai/gpt-6.2-sol", "openai/gpt-6.2-astra",
+    "other/gpt-6.2-sol", "openai/xgpt-6.2-sol", "openai/gpt-6.2-sol-extra",
+  ]);
+  expect(selected.models).toEqual([
+    { priority: 0, hub: "openai", model: "gpt-6.2-sol" },
+    { priority: 1, hub: "openai", model: "gpt-6-sol" },
+  ]);
+});
+
+test("hub and model accept wildcards independently", () => {
+  const selected = rankModels(parsePrefer("hub=azure-*\nmodel=gpt-6*-sol\n"), [
+    "azure-east/gpt-6-sol", "azure-west/gpt-6.2-sol", "openai/gpt-6-sol", "azure-east/gpt-6-astra",
+  ]);
+  expect(selected.models.map(({ hub, model }) => `${hub}/${model}`)).toEqual([
+    "azure-east/gpt-6-sol", "azure-west/gpt-6.2-sol",
+  ]);
+  expect(rankModels(parsePrefer("must=*/gpt-6*-sol\n"), ["openai/gpt-6-sol", "other/gpt-6.2-sol"]).models).toHaveLength(2);
+});
+
+test("a governed catalogue stays restricted when a child overrides its hub", () => {
+  const root = mkdtempSync(join(tmpdir(), "prefer-governance-")); scratch.push(root);
+  const child = join(root, "catalog"); mkdirSync(child);
+  writeFileSync(join(root, ".prefer"), 'hub=mscopilot\ntag="corporate"\n');
+  writeFileSync(join(child, ".prefer"), "model=gpt-6*-sol\nprefer=mscopilot/gpt-6.2-sol\n");
+  const liveModels = ["mscopilot/gpt-6-sol", "mscopilot/gpt-6.2-sol", "openai/gpt-6.2-sol"];
+  const approvedLiveModels = liveModels.filter((model) => model.startsWith("mscopilot/"));
+  expect(resolvePrefer(child, approvedLiveModels).models.map(({ model }) => model)).toEqual(["gpt-6.2-sol", "gpt-6-sol"]);
+  writeFileSync(join(child, ".prefer"), "hub=openai\nmodel=gpt-6*-sol\n");
+  expect(resolvePrefer(child, approvedLiveModels).models).toEqual([]);
+});
+
 test("routing enum inherits from a parent and leaves candidate order unchanged", () => {
   const root = mkdtempSync(join(tmpdir(), "prefer-routing-")); scratch.push(root);
   const inner = join(root, "project"); mkdirSync(inner);

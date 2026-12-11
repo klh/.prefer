@@ -27,9 +27,28 @@ export type PreferDocument = z.infer<typeof PreferDocumentSchema>;
 export type RankedModel = z.infer<typeof RankedModelSchema>;
 export type ModelSelection = z.infer<typeof ModelSelectionSchema>;
 
-/** A target is a model ID or an explicit hub/model pair. */
+/** Match a whole value, with * standing for zero or more characters. */
+function wildcardMatches(pattern: string, value: string): boolean {
+  let patternIndex = 0;
+  let valueIndex = 0;
+  let starIndex = -1;
+  let retryIndex = 0;
+  while (valueIndex < value.length) {
+    if (pattern[patternIndex] === value[valueIndex]) { patternIndex++; valueIndex++; }
+    else if (pattern[patternIndex] === "*") { starIndex = patternIndex++; retryIndex = valueIndex; }
+    else if (starIndex >= 0) { patternIndex = starIndex + 1; valueIndex = ++retryIndex; }
+    else return false;
+  }
+  while (pattern[patternIndex] === "*") patternIndex++;
+  return patternIndex === pattern.length;
+}
+
+/** A target is a model pattern or an explicit hub/model pattern. */
 function matches(target: string, candidate: Model): boolean {
-  return target === candidate.model || target === `${candidate.hub}/${candidate.model}`;
+  const slash = target.indexOf("/");
+  return slash < 0
+    ? wildcardMatches(target, candidate.model)
+    : wildcardMatches(target.slice(0, slash), candidate.hub) && wildcardMatches(target.slice(slash + 1), candidate.model);
 }
 
 function valueOf(raw: string): string {
@@ -107,8 +126,8 @@ export function rankModels(document: PreferDocument, available: readonly Availab
   const must = [...document.must].sort((a, b) => b.line - a.line || a.position - b.position);
   const prefer = [...document.prefer].sort((a, b) => b.line - a.line || a.position - b.position);
   const models = normalize(available).filter((candidate) =>
-    (document.hub === null || candidate.hub === document.hub) &&
-    (document.model === null || candidate.model === document.model) &&
+    (document.hub === null || wildcardMatches(document.hub, candidate.hub)) &&
+    (document.model === null || wildcardMatches(document.model, candidate.model)) &&
     (must.length === 0 || must.some((target) => matches(target.value, candidate))),
   );
   const seen = new Set<string>();

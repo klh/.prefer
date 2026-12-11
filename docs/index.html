@@ -11,7 +11,7 @@
   <header class="topbar">
     <a class="mark" href="#top">.prefer<span class="dot">●</span></a>
     <nav aria-label="Main navigation">
-      <a href="#why">Why</a><a href="#format">Format</a><a href="#use">Use it</a>
+      <a href="#why">Why</a><a href="#format">Format</a><a href="#use">Use it</a><a href="#governance">Governance</a>
       <a class="nav-github" href="https://github.com/klh/.prefer">GitHub ↗</a>
     </nav>
   </header>
@@ -39,7 +39,11 @@ color="#123456"</code></pre>
 model=sonnet
 routing=decision
 color="#AABBCC"</code></pre>
-      <p class="aside">Inside <code>/work/repo</code>, only <code>mscopilot/sonnet</code> can appear if available. The parent tag and child colour combine. If the child adds <code>hub=cloud</code>, it replaces the parent hub. Every key uses its nearest definition; a child <code>must</code> replaces the parent's allow list. Enforce unbreakable corporate limits in the consuming system. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
+      <p class="aside">Inside <code>/work/repo</code>, only <code>mscopilot/sonnet</code> can appear if available. The parent tag and child colour combine. If the child adds <code>hub=cloud</code>, it replaces the parent hub. Every key uses its nearest definition; a child <code>must</code> replaces the parent's allow list. Enforce unbreakable corporate limits in the consuming system.</p>
+      <h3>Match model families with <code>*</code></h3>
+      <pre aria-label="Wildcard .prefer example"><code>must=openai/gpt-6*-sol
+prefer=openai/gpt-6.2*-sol</code></pre>
+      <p class="aside">A wildcard matches zero or more characters within a whole hub or model name. Use it in <code>hub</code>, <code>model</code>, <code>must</code>, or <code>prefer</code>. The example allows OpenAI GPT-6 Sol variants and tries the 6.2 family first. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
     </section>
     <section id="use" class="section use">
       <div class="section-label">03 / Use it</div>
@@ -60,8 +64,34 @@ const { models, meta } =
 // meta = { tag: "corporate", color: "#AABBCC", routing: "decision" }</code></pre>
       <p class="aside">The output is a whitelist: only eligible models appear, with zero-based priority. <code>routing</code> can be <code>none</code>, <code>auto</code>, or <code>decision</code>; your application decides how to use it. Invalid files throw with line diagnostics. Authentication and retry policy remain with your application. <a href="https://www.npmjs.com/package/prefer-format">Package on npm ↗</a></p></div>
     </section>
+    <section id="governance" class="section governance">
+      <div class="section-label">04 / CorporateGovernance</div>
+      <div><h2>One approved provider across many repos.</h2><p>Suppose CorporateGovernance approves only <code>mscopilot</code> for company code. A shared file sets that default for every repository below it. A repository then selects a model family and routing hint.</p>
+      <pre aria-label="Corporate parent .prefer"><code><span class="comment"># /company/.prefer</span>
+hub=mscopilot
+tag="corporate"
+color="#0058A3"</code></pre>
+      <pre aria-label="Repository child .prefer"><code><span class="comment"># /company/catalog/.prefer</span>
+model=gpt-6*-sol
+prefer=mscopilot/gpt-6.2-sol
+routing=decision</code></pre>
+      <p>The gateway passes only its approved, live models into the parser:</p>
+      <pre aria-label="Corporate model catalogue example"><code>const liveModels = [
+  { hub: "mscopilot", model: "gpt-6.2-sol" },
+  { hub: "mscopilot", model: "gpt-6-sol" },
+  { hub: "openai", model: "gpt-6.2-sol" },
+];
+const approvedLiveModels = liveModels.filter(
+  ({ hub }) => hub === "mscopilot"
+);
+const selection = resolvePrefer(
+  "/company/catalog", approvedLiveModels
+);</code></pre>
+      <p class="aside">With <code>mscopilot/gpt-6.2-sol</code> and <code>mscopilot/gpt-6-sol</code> available, the result lists those two in that order. A child can override <code>hub</code>, so the parent file alone is a default. If a child sets <code>hub=openai</code>, the governed catalogue yields no candidates. The gateway's approved catalogue enforces the company rule.</p></div>
+    </section>
+    <section class="used-by" aria-label="Used by IKEA"><div><p class="eyebrow">Used by</p><img src="./ikea-logo.svg" width="150" height="60" alt="IKEA logo"></div></section>
     <section class="closing"><p>Small file. Clear choice.</p><a href="https://github.com/klh/.prefer">Explore the source ↗</a></section>
   </main>
-  <footer><span>.prefer · Version 1 · MIT</span><span>Made to be read by people and tools.</span></footer>
+  <footer><span>.prefer · Version 1 · MIT</span><span>Made to be read by people and tools. IKEA logo is a trademark of Inter IKEA Systems B.V.</span></footer>
 </body>
 </html>
