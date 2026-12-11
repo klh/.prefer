@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content=".prefer lets a repository rank and restrict AI models available to work on it.">
+  <title>.prefer — model choices belong with the project</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="mark" href="#top">.prefer<span class="dot">●</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#why">Why</a><a href="#format">Format</a><a href="#use">Use it</a>
+      <a class="nav-github" href="https://github.com/klh/.prefer">GitHub ↗</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">A small file for a crowded model catalogue</p>
+      <h1 id="hero-title">Model choices<br><em>belong with the project.</em></h1>
+      <p class="lead">When several hubs and models are available, let the repository say which models may work on it and which one to try first. A reader gets a clear fallback order instead of guessing.</p>
+      <div class="actions"><a class="button" href="#use">Get started <span aria-hidden="true">↘</span></a><a class="text-link" href="https://github.com/klh/.prefer/blob/main/SPEC.md">Read the v1 specification ↗</a></div>
+      <div class="mini-flow" aria-label="Selection flow"><span>your repo</span><b>→</b><span>.prefer</span><b>→</b><span>available models</span><b>→</b><strong>ordered fallback list</strong></div>
+    </section>
+    <section id="why" class="section why">
+      <div class="section-label">01 / Why</div>
+      <div><h2>One catalogue. Different projects.</h2><p>A fast local model may be right for one repository. Another may require a particular hosted model. A global default cannot express both choices. <code>.prefer</code> gives each project a small, readable declaration that tools can carry through worktrees and nested directories.</p>
+      <div class="three"><article><span>01</span><h3>Limit</h3><p><code>must</code> lists the models eligible for this repository. An unavailable allowed model never widens the list.</p></article><article><span>02</span><h3>Order</h3><p><code>prefer</code> ranks eligible models. Try the first; on a retryable failure, try the next.</p></article><article><span>03</span><h3>Identify</h3><p><code>tag</code> and <code>color</code> give a project a stable label and visual cue in tools and dashboards.</p></article></div></div>
+    </section>
+    <section id="format" class="section format">
+      <div class="section-label">02 / Format</div>
+      <div><h2>A file you can read at a glance.</h2><p>Put <code>.prefer</code> in a repository or above several repositories. The nearest definition of each key wins. The parser supplies file and line diagnostics when a directive is invalid.</p>
+      <pre aria-label="Example .prefer file"><code><span class="comment"># These are the eligible models.</span>
+must=desktop/glm-5.3-flash,cloud/claude-sonnet-5
+
+<span class="comment"># Try this one first if available.</span>
+prefer=cloud/claude-sonnet-5
+routing=decision
+
+tag="research"
+color="#2F6F8F"</code></pre>
+      <p class="aside">Targets may be a model ID or an exact <code>hub/model</code> pair. Optional <code>hub</code> and <code>model</code> keys narrow the selection further. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
+    </section>
+    <section id="use" class="section use">
+      <div class="section-label">03 / Use it</div>
+      <div><h2>Give it the models you actually have.</h2><p>The package reads the file, filters your catalogue, and returns models in retry order. It does not call providers or decide which errors deserve a retry.</p>
+      <pre aria-label="Install command"><code>npm install prefer-format</code></pre>
+      <pre aria-label="JavaScript example"><code>import { loadPrefer } from "prefer-format";
+
+const available = [
+  "desktop/glm-5.3-flash",
+  { hub: "cloud", model: "claude-sonnet-5" },
+  "cloud/other-model",
+];
+
+const { models, routing, tag, color, issues } =
+  loadPrefer("./.prefer", available);
+
+// models[0] is the first choice, models[1] the fallback.
+// routing is a hint; your application decides how to use it.</code></pre>
+      <p class="aside"><code>routing</code> can be <code>none</code>, <code>auto</code>, or <code>decision</code>. It changes no filtering in this package. An empty result means no allowed model is available. Authentication and final policy checks remain with your application. <a href="https://www.npmjs.com/package/prefer-format">Package on npm ↗</a></p></div>
+    </section>
+    <section class="closing"><p>Small file. Clear choice.</p><a href="https://github.com/klh/.prefer">Explore the source ↗</a></section>
+  </main>
+  <footer><span>.prefer · Version 1 · MIT</span><span>Made to be read by people and tools.</span></footer>
+</body>
+</html>

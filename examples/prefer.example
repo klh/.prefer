@@ -1,0 +1,8 @@
+# Eligible models, in fallback order unless prefer= changes the ranking.
+must=desktop/glm-5.3-flash,cloud/claude-sonnet-5
+prefer=cloud/claude-sonnet-5
+routing=decision
+
+# A visible identity for project lists and dashboards.
+tag="research"
+color="#2F6F8F"

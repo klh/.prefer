@@ -1,0 +1,66 @@
+# `.prefer`
+
+**Let a repository say which AI models fit its work.** When a gateway offers many models, a tool should not have to guess which one to try for every project. Put a `.prefer` file in the repo or a parent directory, pass the available model catalogue to `prefer-format`, and get an ordered fallback list: try the first model, then the second if it fails, then the third.
+
+The file can also carry a short `tag` and a `color` so tools can identify the project consistently in lists and dashboards. It contains preferences, not credentials or authorization policy.
+
+## A `.prefer` file
+
+```ini
+# Only these models may be selected for this repository.
+must=desktop/glm-5.3-flash,cloud/claude-sonnet-5
+
+# Try the cloud model first when it is available.
+prefer=cloud/claude-sonnet-5
+routing=decision
+
+tag="research"
+color="#2F6F8F"
+```
+
+The `must` list is a hard allow list. `prefer` ranks eligible models without excluding other allowed fallbacks. If there is no `must`, every available model remains eligible. Optional `hub=` and `model=` lines narrow the list further. A target can be `hub/model` or a bare model ID that matches on any hub.
+
+## Install and use
+
+```sh
+npm install prefer-format
+```
+
+```js
+import { loadPrefer } from "prefer-format";
+
+const available = [
+  "desktop/glm-5.3-flash",
+  { hub: "cloud", model: "claude-sonnet-5" },
+  "cloud/other-model",
+];
+
+const result = loadPrefer("./.prefer", available);
+for (const candidate of result.models) {
+  // Call candidate. On a retryable failure, continue to the next one.
+  console.log(candidate.hub, candidate.model);
+}
+console.log(result.routing, result.tag, result.color, result.issues);
+```
+
+`result.models` is `[ { hub: "cloud", model: "claude-sonnet-5" }, { hub: "desktop", model: "glm-5.3-flash" } ]` for the example. Unavailable targets simply do not appear. Invalid directives produce `issues` and an empty model list. If the result is empty, the caller should report that no allowed model is available instead of silently choosing another.
+
+`routing=none|auto|decision` is an output hint, defaulting to `none`. The package does not classify an ask or implement a decision router. The consuming application can use the hint when it chooses among `result.models`.
+
+### Other APIs
+
+- `parsePrefer(text, source?)` parses text without filesystem access and returns directives plus line-numbered issues. All public shapes have exported Zod v4 schemas; TypeScript types are inferred from them.
+- `rankModels(document, available)` filters and sorts a catalogue from a parsed document.
+- `resolvePrefer(startDirectory, available)` walks upward across repository boundaries. A nearer file wins per key; it returns the ordered models and the source files used.
+
+Available entries may be `"hub/model"` strings or `{ hub, model }` objects. For model IDs containing `/`, use object form to avoid ambiguity. Duplicate catalogue entries collapse to one candidate. The parser does not call providers, retry requests, or judge which failures are retryable.
+
+See the [version 1 specification](SPEC.md), [example file](examples/prefer.example), and [published guide](https://klh.github.io/.prefer/).
+
+## Scope
+
+This package contains the portable model routing format and project metadata. Other configuration formats are outside v1. The parser reports unsupported keys and returns no candidates until the file is corrected.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
