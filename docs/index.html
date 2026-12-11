@@ -30,35 +30,34 @@
     </section>
     <section id="format" class="section format">
       <div class="section-label">02 / Format</div>
-      <div><h2>A file you can read at a glance.</h2><p>Put <code>.prefer</code> in a repository or above several repositories. The nearest definition of each key wins. The parser supplies file and line diagnostics when a directive is invalid.</p>
-      <pre aria-label="Example .prefer file"><code><span class="comment"># These are the eligible models.</span>
-must=desktop/glm-5.3-flash,cloud/claude-sonnet-5
-
-<span class="comment"># Try this one first if available.</span>
-prefer=cloud/claude-sonnet-5
+      <div><h2>Files that snap together.</h2><p>A hub is a model provider. Put a parent <code>.prefer</code> above several repositories or at a monorepo root. Each directory can add its own choices. Parent provider and model limits stay in force for every child.</p>
+      <pre aria-label="Parent .prefer file"><code><span class="comment"># /work/.prefer — shared across repos</span>
+hub=mscopilot
+tag="corporate"
+color="#123456"</code></pre>
+      <pre aria-label="Child .prefer file"><code><span class="comment"># /work/repo/.prefer — this repo's choice</span>
+model=sonnet
 routing=decision
-
-tag="research"
-color="#2F6F8F"</code></pre>
-      <p class="aside">Targets may be a model ID or an exact <code>hub/model</code> pair. Optional <code>hub</code> and <code>model</code> keys narrow the selection further. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
+color="#AABBCC"</code></pre>
+      <p class="aside">Inside <code>/work/repo</code>, only <code>mscopilot/sonnet</code> can appear if available. The parent tag and child colour combine. A child cannot unlock a hub excluded by its parent; conflicting limits return no models. <code>must</code> is an inherited allow list, while <code>prefer</code> changes order among eligible models. <a href="https://github.com/klh/.prefer/blob/main/SPEC.md">All v1 rules ↗</a></p></div>
     </section>
     <section id="use" class="section use">
       <div class="section-label">03 / Use it</div>
       <div><h2>Give it the models you actually have.</h2><p>The package reads the file, filters your catalogue, and returns models in retry order. It does not call providers or decide which errors deserve a retry.</p>
       <pre aria-label="Install command"><code>npm install prefer-format</code></pre>
-      <pre aria-label="JavaScript example"><code>import { loadPrefer } from "prefer-format";
+      <pre aria-label="JavaScript example"><code>import { resolvePrefer } from "prefer-format";
 
 const available = [
-  "desktop/glm-5.3-flash",
-  { hub: "cloud", model: "claude-sonnet-5" },
-  "cloud/other-model",
+  "mscopilot/sonnet",
+  { hub: "cloud", model: "sonnet" },
+  "mscopilot/other-model",
 ];
 
 const { models, meta } =
-  loadPrefer("./.prefer", available);
+  resolvePrefer("/work/repo/src", available);
 
-// models[0].priority === 0; models[1] is the fallback.
-// meta is { tag, color, routing }.</code></pre>
+// models = [{ priority: 0, hub: "mscopilot", model: "sonnet" }]
+// meta = { tag: "corporate", color: "#AABBCC", routing: "decision" }</code></pre>
       <p class="aside">The output is a whitelist: only eligible models appear, with zero-based priority. <code>routing</code> can be <code>none</code>, <code>auto</code>, or <code>decision</code>; your application decides how to use it. Invalid files throw with line diagnostics. Authentication and retry policy remain with your application. <a href="https://www.npmjs.com/package/prefer-format">Package on npm ↗</a></p></div>
     </section>
     <section class="closing"><p>Small file. Clear choice.</p><a href="https://github.com/klh/.prefer">Explore the source ↗</a></section>

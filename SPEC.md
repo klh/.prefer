@@ -10,10 +10,10 @@ The file is UTF-8. Each nonempty line is `key=value`; surrounding spaces are all
 
 | Key | Meaning | Repetition |
 | --- | --- | --- |
-| `must=<target[,target...]>` | Hard allow list. Only listed models are eligible. | All valid lines contribute; later lines rank earlier. |
+| `must=<target[,target...]>` | Hard allow list. Only listed models are eligible. Parent allow lists continue to apply. | All valid lines contribute; later lines rank earlier. |
 | `prefer=<target[,target...]>` | Soft priority among eligible models. Unmentioned eligible models remain fallbacks. | All valid lines contribute; later lines rank earlier. |
-| `hub=<label>` | Filter candidates to one hub. | Last valid line wins. |
-| `model=<id>` | Filter candidates to one model ID. | Last valid line wins. |
+| `hub=<label>` | Filter candidates to one hub. A parent hub remains a hard limit for descendants. | Last valid line wins within a file. |
+| `model=<id>` | Filter candidates to one model ID. A parent model remains a hard limit for descendants. | Last valid line wins within a file. |
 | `routing=none\|auto\|decision` | Output hint for the consuming router; it does not affect filtering or ordering. | Last valid line wins; default `none`. |
 | `tag="name"` | Project tag, 1–32 letters, digits or hyphens. | First valid line wins. |
 | `color="#RRGGBB"` | Project colour for visual identification. | First valid line wins. |
@@ -34,7 +34,9 @@ The result shape is `{ meta: { tag, color, routing }, models: [{ priority, hub, 
 
 ## Directory inheritance
 
-`resolvePrefer` searches `.prefer` in the start directory and its parents, up to 64 levels and across repository boundaries. The nearest file defining a key wins. For `must` and `prefer`, the nearest file with at least one valid line for that key supplies the whole target list; outer lines do not append. For `hub` and `model`, the last valid line within the winning file wins. `tag` and `color` use their first valid line within the winning file. Every diagnostic includes its source path and line.
+`resolvePrefer` searches `.prefer` in the start directory and its parents, up to 64 levels and across repository boundaries. Files compose by key. Every ancestor's hard limits (`hub`, `model`, and `must`) remain in force: a candidate must satisfy **all** of them. A child can narrow those limits but cannot widen them. A conflicting child limit produces an empty model list. `prefer`, `tag`, `color`, and `routing` take the nearest file that defines them. For `prefer`, that file supplies its whole target list; outer priority lines do not append. Within one file, later `hub`, `model`, or `routing` lines win; the first valid `tag` or `color` line wins. Every diagnostic includes its source path and line.
+
+For example, `/work/.prefer` can contain only `hub=mscopilot`, `tag="corporate"`, and `color="#123456"`. Then `/work/repo/.prefer` can contain `model=sonnet`, `routing=decision`, and its own `color="#AABBCC"`. Resolving inside `/work/repo` returns only `mscopilot/sonnet` if that pair is available. The child colour wins, the tag comes from the parent, and the parent hub lock applies to every descendant.
 
 ## Errors and extension keys
 

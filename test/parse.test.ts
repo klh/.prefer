@@ -20,16 +20,41 @@ test("later lines win; comma order is left first; unmentioned models remain soft
   expect(selected.models.map((model) => model.model)).toEqual(["three", "four", "one", "two", "other"]);
 });
 
-test("reads the actual file and resolves nearest definitions independently", () => {
+test("reads the actual file and combines inherited metadata with nested limits", () => {
   const root = mkdtempSync(join(tmpdir(), "prefer-format-")); scratch.push(root);
   const inner = join(root, "project", "worktree"); mkdirSync(inner, { recursive: true });
-  writeFileSync(join(root, ".prefer"), 'must=hub/outer\ntag="outer"\ncolor="#123456"\n');
+  writeFileSync(join(root, ".prefer"), 'must=hub/outer,hub/inner\ntag="outer"\ncolor="#123456"\n');
   writeFileSync(join(root, "project", ".prefer"), 'must=hub/inner\nprefer=hub/inner\n');
   const available = ["hub/outer", "hub/inner", "hub/other"];
   expect(loadPrefer(join(root, "project", ".prefer"), available).models).toEqual([{ priority: 0, hub: "hub", model: "inner" }]);
   const resolved = resolvePrefer(inner, available);
   expect(resolved.models).toEqual([{ priority: 0, hub: "hub", model: "inner" }]);
   expect([resolved.meta.tag, resolved.meta.color]).toEqual(["outer", "#123456"]);
+});
+
+test("a parent hub lock applies to every child in a directory tree", () => {
+  const root = mkdtempSync(join(tmpdir(), "prefer-corporate-")); scratch.push(root);
+  const project = join(root, "project");
+  const child = join(project, "src"); mkdirSync(child, { recursive: true });
+  writeFileSync(join(root, ".prefer"), 'hub=mscopilot\ntag="corporate"\ncolor="#123456"\n');
+  writeFileSync(join(project, ".prefer"), 'model=sonnet\nrouting=decision\ncolor="#AABBCC"\n');
+  const available = ["mscopilot/sonnet", "mscopilot/other", "cloud/sonnet"];
+  expect(resolvePrefer(child, available)).toEqual({
+    meta: { tag: "corporate", color: "#AABBCC", routing: "decision" },
+    models: [{ priority: 0, hub: "mscopilot", model: "sonnet" }],
+  });
+  writeFileSync(join(project, ".prefer"), 'hub=cloud\nmodel=sonnet\n');
+  expect(resolvePrefer(child, available).models).toEqual([]);
+});
+
+test("a child must list cannot widen a parent must list", () => {
+  const root = mkdtempSync(join(tmpdir(), "prefer-allow-")); scratch.push(root);
+  const child = join(root, "child"); mkdirSync(child);
+  writeFileSync(join(root, ".prefer"), "must=corp/one,corp/two\n");
+  writeFileSync(join(child, ".prefer"), "must=corp/two,public/three\n");
+  expect(resolvePrefer(child, ["corp/one", "corp/two", "public/three"]).models).toEqual([
+    { priority: 0, hub: "corp", model: "two" },
+  ]);
 });
 
 test("hub and model narrow the list; duplicate available rows collapse", () => {

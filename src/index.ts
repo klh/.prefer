@@ -44,7 +44,7 @@ export function parsePrefer(text: string, source = ".prefer"): PreferDocument {
   const issue = (line: number, message: string): void => { document.issues.push({ source, line, message }); };
   if (text.trimStart().startsWith("{")) {
     issue(1, "JSON documents are outside the .prefer v1 format");
-    return document;
+    return PreferDocumentSchema.parse(document);
   }
   for (const [index, original] of text.split(/\r?\n/).entries()) {
     const line = index + 1;
@@ -132,7 +132,7 @@ export function loadPrefer(path: string, available: readonly AvailableModel[]): 
   return rankModels(parsePrefer(readFileSync(path, "utf8"), path), available);
 }
 
-/** Resolve .prefer files upward, crossing repository boundaries, then rank models. */
+/** Resolve .prefer files upward; every ancestor's hard limits remain in force. */
 export function resolvePrefer(startDir: string, available: readonly AvailableModel[], maxDepth = 64): ModelSelection {
   const documents: PreferDocument[] = [];
   let directory = resolve(startDir);
@@ -157,5 +157,14 @@ export function resolvePrefer(startDir: string, available: readonly AvailableMod
     tag: nearest((document) => document.tag), color: nearest((document) => document.color),
     issues: documents.flatMap((document) => document.issues),
   };
-  return rankModels(effective, available);
+  const ranked = rankModels(effective, available);
+  const eligible = ranked.models.filter((candidate) => documents.every((document) =>
+    (document.hub === null || candidate.hub === document.hub) &&
+    (document.model === null || candidate.model === document.model) &&
+    (document.must.length === 0 || document.must.some((target) => matches(target.value, candidate))),
+  ));
+  return ModelSelectionSchema.parse({
+    meta: ranked.meta,
+    models: eligible.map(({ hub, model }, priority) => ({ priority, hub, model })),
+  });
 }
